@@ -21,7 +21,7 @@ const Auth = () => {
   
   return (
     <div className="pt-1">
-      <UserButton afterSignOutUrl="/" />
+      <UserButton />
     </div>
   )
 }

@@ -1,11 +1,13 @@
 'use client'
 
+import { useParams } from 'next/navigation'
 import { trpc } from '@/lib/server/trpc'
 import SkeletonDetails from '@/app/_ui/components/SkeletonDetails'
 import DetailsPage from '@/app/_ui/components/DetailsPage'
 import type { Selection } from '@/app/_ui/components/Details'
 
-const SeriesDetailsPage = ({ params }: { params: { details: string } }) => {
+const SeriesDetailsPage = () => {
+  const params = useParams<{ details: string }>()
   const series_id = parseInt(params.details)
   const { data, isLoading } = trpc.tmdb.getSeriesDetails.useQuery({ series_id })
   const user = trpc.users.getCurrent.useQuery()
