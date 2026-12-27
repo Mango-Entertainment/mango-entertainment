@@ -1,12 +1,10 @@
-'use client'
 import { type SyntheticEvent, useState } from 'react'
-import { useSignIn, useUser } from '@clerk/nextjs'
-import type { NextPage } from 'next'
+import { useSignIn } from '@clerk/react/legacy'
+import { useUser } from '@clerk/react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import Link from 'next/link'
+import { Link, Navigate } from '@tanstack/react-router'
 import { hasErrorType } from '@/lib/utils/utils'
-import { useRouter } from 'next/navigation'
 
 type PasswordState = 'neutral' | 'success' | 'warn' | 'fail'
 const colors: { [k in PasswordState]?: string } = {
@@ -15,70 +13,54 @@ const colors: { [k in PasswordState]?: string } = {
   warn: 'orange',
 }
 
-const SignInPage: NextPage = () => {
+const SignInPage = () => {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
   const [successfulCreation, setSuccessfulCreation] = useState(false)
-  const [complete, setComplete] = useState(false)
+  const [error, setError] = useState('')
   const [passwordState, setPasswordState] = useState<PasswordState>('neutral')
 
-  const router = useRouter()
-    const { isSignedIn } = useUser()
+  const { isSignedIn } = useUser()
   const { isLoaded, signIn, setActive } = useSignIn()
 
   if (!isLoaded) {
     return null
   }
 
-  async function create(e: SyntheticEvent) {
+  async function submit(e: SyntheticEvent) {
     e.preventDefault()
-    await signIn
-      ?.create({
-        strategy: 'reset_password_email_code',
-        identifier: email,
-      })
-      .then((_) => {
+    if (!signIn) return
+    setError('')
+    try {
+      if (!successfulCreation) {
+        await signIn.create({
+          strategy: 'reset_password_email_code',
+          identifier: email,
+        })
         setSuccessfulCreation(true)
-      })
-      .catch((err) => {
-        if (hasErrorType(err)) {
-          const message = err.errors[0]?.message ?? null
-          console.log('error', message)
-        }
-      })
-  }
-
-  async function reset(e: SyntheticEvent) {
-    e.preventDefault()
-    await signIn
-      ?.attemptFirstFactor({
+        return
+      }
+      const result = await signIn.attemptFirstFactor({
         strategy: 'reset_password_email_code',
         code,
         password,
       })
-      .then((result) => {
-        if (result.status === 'complete') {
-          void setActive({ session: result.createdSessionId })
-          setComplete(true)
-          setTimeout(() => {
-            router.replace('/')
-          }, 3000)
-        } else {
-          console.log(result)
-        }
-      })
-      .catch((err) => {
-        if (hasErrorType(err)) {
-          const message = err.errors[0]?.message ?? null
-          console.log('error', message)
-        }
-      })
+      if (result.status === 'complete') {
+        await setActive({ session: result.createdSessionId })
+      } else {
+        setError('Additional verification required.')
+      }
+    } catch (err) {
+      setError(
+        hasErrorType(err)
+          ? err.errors[0]?.message
+          : 'Could not reset your password. Please retry.',
+      )
+    }
   }
 
-  if (isSignedIn) {
-    router.replace('/')
-  }
+  if (isSignedIn) return <Navigate to="/" replace />
 
   return (
     <div className="mt-12 flex justify-center justify-items-center md:mt-20">
@@ -93,9 +75,9 @@ const SignInPage: NextPage = () => {
               flexDirection: 'column',
               gap: '1em',
             }}
-            onSubmit={!successfulCreation ? create : reset}
+            onSubmit={submit}
           >
-            {!successfulCreation && !complete && (
+            {!successfulCreation && (
               <>
                 <Input
                   type="email"
@@ -112,14 +94,14 @@ const SignInPage: NextPage = () => {
                 </Button>
                 <p className="text-center text-sm font-light text-entertainment-pure-white">
                   Remembered password?
-                  <Link className="ml-2 text-entertainment-red" href="/sign-in">
+                  <Link className="ml-2 text-entertainment-red" to="/sign-in">
                     Login
                   </Link>
                 </p>
               </>
             )}
 
-            {successfulCreation && !complete && (
+            {successfulCreation && (
               <>
                 <Input
                   type="password"
@@ -171,7 +153,11 @@ const SignInPage: NextPage = () => {
               </>
             )}
 
-            {complete && <p className='text-entertainment-pure-white'>You successfully changed you password</p>}
+            {error && (
+              <p role="alert" className="text-entertainment-red">
+                {error}
+              </p>
+            )}
           </form>
         </div>
       </div>

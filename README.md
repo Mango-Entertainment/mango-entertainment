@@ -51,7 +51,7 @@ Mango Entertainment allows you to curate the ripest mix of entertainment. TV ser
 
 ## Built With
 
-[![TypeScript]][TypeScript-url] [![Next JS]][Next-js-url] [![Tailwindcss]][Tailwind-url]
+[![TypeScript]][TypeScript-url] [TanStack Start](https://tanstack.com/start) [![Tailwindcss]][Tailwind-url]
 [![Postgres]][Postgres-url] [![Prisma]][Prisma-url] [![tRPC]][tRPC-url]
 [![Clerk]][Clerk-url] [![Vercel]][Vercel-url] [![Docker]][Docker-url] [![Github-Shield]][Github-url]
 
@@ -65,13 +65,15 @@ Mango Entertainment allows you to curate the ripest mix of entertainment. TV ser
 
 <!-- BASIC REQUIREMENTS -->
 
-Git, Node.js, and PNPM are required to run this project locally.
+This branch uses TanStack Start, Node.js 26 LTS, and pnpm 9.15.9. File routes live in `src/routes`. TanStack Start generates `src/routeTree.gen.ts` during development and builds. Keep the generated tree in sync when changing routes.
+
+From the worktree, run `corepack pnpm install --frozen-lockfile`. Use `corepack pnpm typecheck`, `corepack pnpm lint`, and `corepack pnpm build` to check the migration. The build generates the Prisma client and leaves the database schema alone.
 VSCode is required for setting up the dev container.
 You'll also have to have an account at Clerk.
 
 ### Clone the repo
 
-Copy this and run it in your terminal:
+For a new checkout of the original application, run the commands below. Skip this step when working in the migration worktree.
 
 ```bash
 git clone https://github.com/Mango-Entertainment/mango-entertainment.git
@@ -90,12 +92,9 @@ Look at the left hand side of your dashboard under developers. There's a button 
 Then copy and paste this into `.env.local`:
 
 ```bash
-NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in
-NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
-NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL=/
-NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=/
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=<YOUR_KEY>
+CLERK_PUBLISHABLE_KEY=<YOUR_KEY>
 CLERK_SECRET_KEY=<YOUR_SECRET>
+TMDB_ACCESS_TOKEN=<YOUR_TMDB_READ_ACCESS_TOKEN>
 ```
 
 Then copy and paste this into `.env`:
@@ -206,8 +205,6 @@ Alex Curtis-Slep
 
 [TypeScript]: https://img.shields.io/badge/typescript-%23007ACC.svg?style=for-the-badge&logo=typescript&logoColor=white
 [TypeScript-url]: https://www.typescriptlang.org/
-[Next JS]: https://img.shields.io/badge/Next-black?style=for-the-badge&logo=next.js&logoColor=white
-[Next-js-url]: https://www.nextjs.org
 [Tailwindcss]: https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white
 [Tailwind-url]: https://tailwindcss.com/
 [Postgres]: https://img.shields.io/badge/postgres-%23316192.svg?style=for-the-badge&logo=postgresql&logoColor=white

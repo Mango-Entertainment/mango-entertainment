@@ -1,12 +1,10 @@
-'use client'
 import { useState, type FormEvent } from 'react'
-import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { useSignUp, useUser } from '@clerk/nextjs'
-import Link from 'next/link'
+import { useSignUp } from '@clerk/react/legacy'
+import { useUser } from '@clerk/react'
+import { Link, Navigate, useNavigate } from '@tanstack/react-router'
 import { zodResolver } from '@hookform/resolvers/zod'
-import queryClient from '@/lib/server/query-client'
 import { trpc } from '@/lib/server/trpc'
 import { hasErrorType } from '@/lib/utils/utils'
 import { Button } from '@/components/ui/button'
@@ -19,7 +17,11 @@ import {
   FormLabel,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp'
+import {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+} from '@/components/ui/input-otp'
 
 const FormFieldsSchema = z
   .object({
@@ -47,25 +49,17 @@ const Signup = () => {
   const { isSignedIn } = useUser()
   const { isLoaded, signUp, setActive } = useSignUp()
   const [clerkError, setClerkError] = useState<string | null>(null)
-  const router = useRouter()
-  const [firstName, setFirstName] = useState('')
-  const [lastName, setLastName] = useState('')
-  const [email, setEmail] = useState('')
+  const navigate = useNavigate()
   const [code, setCode] = useState<string>('')
   const [verifying, setVerifying] = useState(false)
 
-  const form = useForm<FormFields>({ resolver: zodResolver(FormFieldsSchema), mode: 'onTouched', defaultValues: {firstName: '', lastName: ''} })
-
-  const { mutate } = trpc.users.create.useMutation({
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: [
-          ['getAll'],
-          { input: { limit: 10, page: 1 }, type: 'query' },
-        ],
-      })
-    },
+  const form = useForm<FormFields>({
+    resolver: zodResolver(FormFieldsSchema),
+    mode: 'onTouched',
+    defaultValues: { firstName: '', lastName: '' },
   })
+
+  const { mutateAsync: createProfile } = trpc.users.create.useMutation()
 
   const signUpWithEmail = async ({
     emailAddress,
@@ -92,10 +86,7 @@ const Signup = () => {
       // send the email.
       await signUp.prepareEmailAddressVerification({ strategy: 'email_code' })
 
-      // change the UI to our pending section.
-      setFirstName(firstName)
-      setLastName(lastName)
-      setEmail(emailAddress)
+      setClerkError(null)
       setVerifying(true)
     } catch (err) {
       if (hasErrorType(err)) {
@@ -105,79 +96,83 @@ const Signup = () => {
     }
   }
 
-  const handleVerify = async (e: FormEvent ) => {
-   e.preventDefault()
-   if (!isLoaded) return
+  const handleVerify = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!isLoaded) return
 
-   try {
-     const completeSignUp = await signUp.attemptEmailAddressVerification({
-       code,
-     })
-     if (completeSignUp.status !== 'complete') {
-       console.log(JSON.stringify(completeSignUp, null, 2))
-     }
-
-     if (completeSignUp.status === 'complete') {
-       await setActive({ session: completeSignUp.createdSessionId })
-       console.log(JSON.stringify(completeSignUp, null, 2))
-       // ADD USERS NAME, EMAIL, AND USER ID TO OUR DATABASE
-       const clerkId: string = completeSignUp.createdUserId ?? ''
-       mutate({ firstName, lastName, email, clerkId })
-
-       router.replace('/')
-     }
-   } catch (err) {
-     console.log('Error:', JSON.stringify(err, null, 2))
-   }
- }
+    try {
+      if (!isSignedIn) {
+        const result = await signUp.attemptEmailAddressVerification({ code })
+        if (result.status !== 'complete') {
+          setClerkError('Please complete email verification.')
+          return
+        }
+        await setActive({ session: result.createdSessionId })
+      }
+      const { firstName, lastName, email } = form.getValues()
+      await createProfile({ firstName, lastName, email })
+      await navigate({ to: '/', replace: true })
+    } catch (err) {
+      setClerkError(
+        hasErrorType(err)
+          ? err.errors[0]?.message
+          : 'Could not finish sign up. Please retry.',
+      )
+    }
+  }
   if (verifying) {
-  return (
-    <div className="mt-12 flex justify-center justify-items-center md:mt-20">
-      <div className="h-auto w-80 rounded-xl bg-entertainment-semi-dark-blue md:w-96 md:rounded-3xl">
-        <div className="p-6 text-center md:p-8">
-          <h1 className="mb-6 text-3xl font-light text-entertainment-pure-white">
-            Verification Code
-          </h1>
-          <p className="font-light text-entertainment-pure-white">
-            Check your email for the code 📧
-          </p>
-          <Form {...form}>
-            <form onSubmit={handleVerify}>
-              <div className="my-4 flex justify-center">
-                <InputOTP
-                  value={code}
-                  className="border-entertainment-greyish-blue text-entertainment-pure-white"
-                  maxLength={6}
-                  onChange={(code) => setCode(code)}
+    return (
+      <div className="mt-12 flex justify-center justify-items-center md:mt-20">
+        <div className="h-auto w-80 rounded-xl bg-entertainment-semi-dark-blue md:w-96 md:rounded-3xl">
+          <div className="p-6 text-center md:p-8">
+            <h1 className="mb-6 text-3xl font-light text-entertainment-pure-white">
+              Verification Code
+            </h1>
+            <p className="font-light text-entertainment-pure-white">
+              Check your email for the code 📧
+            </p>
+            <Form {...form}>
+              <form onSubmit={handleVerify}>
+                {clerkError && (
+                  <p role="alert" className="text-entertainment-red">
+                    {clerkError}
+                  </p>
+                )}
+                <div className="my-4 flex justify-center">
+                  <InputOTP
+                    value={code}
+                    className="border-entertainment-greyish-blue text-entertainment-pure-white"
+                    maxLength={6}
+                    onChange={(code) => setCode(code)}
+                  >
+                    <InputOTPGroup>
+                      <InputOTPSlot index={0} />
+                      <InputOTPSlot index={1} />
+                      <InputOTPSlot index={2} />
+                    </InputOTPGroup>
+                    <InputOTPGroup>
+                      <InputOTPSlot index={3} />
+                      <InputOTPSlot index={4} />
+                      <InputOTPSlot index={5} />
+                    </InputOTPGroup>
+                  </InputOTP>
+                </div>
+                <Button
+                  className="mb-6 h-12 w-full rounded-md bg-entertainment-red text-sm font-light text-entertainment-pure-white hover:bg-entertainment-pure-white hover:text-entertainment-dark-blue"
+                  type="submit"
                 >
-                  <InputOTPGroup>
-                    <InputOTPSlot index={0} />
-                    <InputOTPSlot index={1} />
-                    <InputOTPSlot index={2} />
-                  </InputOTPGroup>
-                  <InputOTPGroup>
-                    <InputOTPSlot index={3} />
-                    <InputOTPSlot index={4} />
-                    <InputOTPSlot index={5} />
-                  </InputOTPGroup>
-                </InputOTP>
-              </div>
-              <Button
-                className="mb-6 h-12 w-full rounded-md bg-entertainment-red text-sm font-light text-entertainment-pure-white hover:bg-entertainment-pure-white hover:text-entertainment-dark-blue"
-                type="submit"
-              >
-                Complete sign up
-              </Button>
-            </form>
-          </Form>
+                  Complete sign up
+                </Button>
+              </form>
+            </Form>
+          </div>
         </div>
       </div>
-    </div>
-  )
-}
+    )
+  }
 
   if (isSignedIn) {
-    return router.replace('/')
+    return <Navigate to="/" replace />
   } else {
     return (
       <div className="mt-12 grid justify-center justify-items-center md:mt-20">
@@ -315,7 +310,7 @@ const Signup = () => {
             </Form>
             <p className="text-center text-sm font-light text-entertainment-pure-white">
               Already have an acccount?
-              <Link className="ml-2 text-entertainment-red" href="/sign-in">
+              <Link className="ml-2 text-entertainment-red" to="/sign-in">
                 Login
               </Link>
             </p>
