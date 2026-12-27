@@ -18,8 +18,10 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 
 const FormFieldsSchema = z.object({
-  email: z.string().email(),
-  password: z.string(),
+  email: z
+    .string({ error: 'Email is required' })
+    .email({ error: 'Invalid email address' }),
+  password: z.string({ error: 'Password is required' }),
 })
 
 type FormFields = z.infer<typeof FormFieldsSchema>
