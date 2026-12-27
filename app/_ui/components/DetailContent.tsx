@@ -1,9 +1,10 @@
-import type { DetailsProps } from '@/app/_ui/components/Details'
-import type { FC } from 'react'
+import type { Selection } from './Details'
 
-const DetailContent: FC<DetailsProps> = ({ selectionData }) => {
-  if (!selectionData.title) return
-  
+export default function DetailContent({
+  selectionData,
+}: {
+  selectionData: Selection
+}) {
   return (
     <div className="h-auto">
       <div className="mb-2 flex flex-row ">
@@ -22,17 +23,11 @@ const DetailContent: FC<DetailsProps> = ({ selectionData }) => {
               : `${selectionData.number_of_seasons} seasons`}
           </p>
         )}
+        <p>{selectionData.genres.map((genre) => genre.name).join(', ')}</p>
         <p>
-          {selectionData.genres.map((genre, index) =>
-            index === 0 ? `${genre.name}` : `, ${genre.name}`,
-          )}
-        </p>
-        <p>
-          {selectionData.origin_country} {selectionData.year}
+          {selectionData.origin_country.join(', ')} {selectionData.year}
         </p>
       </div>
     </div>
   )
 }
-
-export default DetailContent

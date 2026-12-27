@@ -9,10 +9,6 @@
 # testing
 /coverage
 
-# next.js
-/.next/
-/out/
-
 # production
 /build
 
@@ -37,4 +33,8 @@ old.env*
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
+
+# TanStack Start and Nitro
+/.tanstack/
+/.output/
+/.nitro/

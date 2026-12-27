@@ -1,143 +1,55 @@
 import { z } from 'zod'
 import { router, protectedProcedure } from '@/lib/server/trpc-server'
-import prisma from '@/prisma/prisma.db'
 
-export const bookmarkRouter = router({
-  getBookmark: protectedProcedure
-    .input(
-      z.object({
-        user_id: z.string(),
-        selection_id: z.number(),
-        selection_type: z.string(),
-      }),
-    )
+const selection = z.object({
+  selection_id: z.number().int().positive(),
+  selection_type: z.enum(['Movie', 'TV Series']),
+})
+
+function savedTitles(selection_type: 'Movie' | 'TV Series') {
+  return protectedProcedure
+    .input(z.object({ search: z.string() }))
     .query(async ({ ctx, input }) => {
-      const is_bookmarked = await ctx.prisma.bookmarks.findFirst({
+      const data = await ctx.prisma.bookmarks.findMany({
         where: {
-          user_id: input.user_id,
-          selection_id: input.selection_id,
-          selection_type: input.selection_type,
+          user_id: ctx.auth.userId,
+          bookmarked: true,
+          selection_type,
+          selection_title: { contains: input.search, mode: 'insensitive' },
         },
       })
-      return is_bookmarked
-    }),
+      return { status: 'success', results: data.length, data }
+    })
+}
 
+export const bookmarkRouter = router({
+  getBookmark: protectedProcedure.input(selection).query(({ ctx, input }) =>
+    ctx.prisma.bookmarks.findFirst({
+      where: { ...input, user_id: ctx.auth.userId },
+      select: { bookmarked: true },
+    }),
+  ),
   createBookmark: protectedProcedure
     .input(
-      z.object({
-        user_id: z.string(),
-        selection_id: z.number(),
-        selection_type: z.string(),
+      selection.extend({
         selection_title: z.string(),
         selection_year: z.string(),
         selection_poster_path: z.string(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const updateBookmarkValue = await prisma.bookmarks.findFirst({
-        where: {
-          user_id: input.user_id ?? null,
-          selection_id: input.selection_id ?? null,
-          selection_type: input.selection_type ?? null,
-        },
+      const user_id = ctx.auth.userId
+      const user_selection = { user_id, selection_id: input.selection_id }
+      const previous = await ctx.prisma.bookmarks.findFirst({
+        where: { ...user_selection, selection_type: input.selection_type },
+        select: { bookmarked: true },
       })
-      const result = await prisma.bookmarks.upsert({
-        where: {
-          user_selection: {
-            user_id: input.user_id ?? null,
-            selection_id: input.selection_id ?? null,
-          },
-        },
-        create: {
-          user: {
-            connect: {
-              id: input.user_id,
-            },
-          },
-          selection_id: input.selection_id,
-          selection_type: input.selection_type,
-          selection_title: input.selection_title,
-          selection_poster_path: input.selection_poster_path,
-          selection_year: input.selection_year,
-          bookmarked: true,
-        },
-        update: {
-          bookmarked: !updateBookmarkValue?.bookmarked,
-          selection_id: input.selection_id,
-          selection_type: input.selection_type,
-          selection_title: input.selection_title,
-          selection_poster_path: input.selection_poster_path,
-          selection_year: input.selection_year,
-        },
+      return ctx.prisma.bookmarks.upsert({
+        where: { user_selection },
+        create: { ...input, user_id, bookmarked: true },
+        update: { ...input, bookmarked: !previous?.bookmarked },
       })
-
-      return result
     }),
-  getBookmarks: protectedProcedure
-    .input(
-      z.object({
-        search: z.string(),
-        user_id: z.string(),
-        selection_type: z.string().default(''),
-      }),
-    )
-    .query(async ({ ctx, input }) => {
-      const bookmarks = await prisma.bookmarks.findMany({
-        where: {
-          user_id: input.user_id,
-          bookmarked: true,
-          selection_type: input.selection_type,
-          selection_title: {
-            contains: input.search,
-            mode: 'insensitive',
-          },
-        },
-      })
-      return {
-        status: 'success',
-        results: bookmarks.length,
-        data: bookmarks,
-      }
-    }),
-  getBookmarkedMovies: protectedProcedure
-    .input(z.object({ search: z.string(), user_id: z.string() }))
-    .query(async ({ ctx, input }) => {
-      const selections = await prisma.bookmarks.findMany({
-        where: {
-          user_id: input.user_id,
-          bookmarked: true,
-          selection_type: 'Movie',
-          selection_title: {
-            contains: input.search,
-            mode: 'insensitive',
-          },
-        },
-      })
-
-      return {
-        status: 'success',
-        results: selections.length,
-        data: selections ?? [],
-      }
-    }),
-  getBookmarkedSeries: protectedProcedure
-    .input(z.object({ search: z.string(), user_id: z.string() }))
-    .query(async ({ ctx, input }) => {
-      const selections = await prisma.bookmarks.findMany({
-        where: {
-          user_id: input.user_id,
-          bookmarked: true,
-          selection_type: 'TV Series',
-          selection_title: {
-            contains: input.search,
-            mode: 'insensitive',
-          },
-        },
-      })
-      return {
-        status: 'success',
-        results: selections.length,
-        data: selections ?? [],
-      }
-    }),
+  getBookmarkedMovies: savedTitles('Movie'),
+  getBookmarkedSeries: savedTitles('TV Series'),
 })

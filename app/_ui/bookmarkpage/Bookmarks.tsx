@@ -1,64 +1,26 @@
-'use client'
-
 import { trpc } from '@/lib/server/trpc'
+import { useCatalogueSearch } from '@/app/_hooks/useCatalogueSearch'
+import CatalogueSection from '@/app/_ui/components/CatalogueSection'
 import Search from '@/app/_ui/components/Search'
-import { type ChangeEvent, useState } from 'react'
-import SkeletonSectionComponent from '@/app/_ui/components/SkeletonSectionComponent'
-import MovieSectionComponent from '../components/Movies/MovieSectionComponent'
-import SeriesSectionComponent from '../components/Series/SeriesSectionComponent'
 
-const Bookmarks = () => {
-  const [search, setSearch] = useState('')
+export default function Bookmarks() {
+  const { query, ...input } = useCatalogueSearch('/bookmarks')
+  const movies = trpc.bookmarks.getBookmarkedMovies.useQuery({ search: query })
+  const series = trpc.bookmarks.getBookmarkedSeries.useQuery({ search: query })
 
-  const user = trpc.users.getCurrent.useQuery()
-
-  const movieBookmarks = trpc.bookmarks.getBookmarks.useQuery({
-    search: search,
-    user_id: user?.data?.id ?? '',
-    selection_type: 'Movie',
-  })
-
-  const seriesBookmarks = trpc.bookmarks.getBookmarks.useQuery({
-    search: search,
-    user_id: user?.data?.id ?? '',
-    selection_type: 'TV Series',
-  })
-
-  const bookmarkedSeries = trpc.bookmarks.getBookmarkedSeries.useQuery({
-    search: search,
-    user_id: user?.data?.id ?? '',
-  })
-  const bookmarkedMovies = trpc.bookmarks.getBookmarkedMovies.useQuery({
-    search: search,
-    user_id: user?.data?.id ?? '',
-  })
-
-  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    setSearch(e.target.value)
-  }
   return (
     <div className="text-entertainment-greyish-blue">
-      <Search search={search} setSearch={setSearch} handleChange={handleChange} />
-      {bookmarkedMovies.isLoading ? (
-        <SkeletonSectionComponent section="Movies" />
-      ) : (
-        <MovieSectionComponent
-          section="Movies"
-          data={bookmarkedMovies.data}
-          bookmarks={movieBookmarks.data}
-        />
-      )}
-      {bookmarkedSeries.isLoading ? (
-        <SkeletonSectionComponent section="TV Series" />
-      ) : (
-        <SeriesSectionComponent
-          section="TV Series"
-          data={bookmarkedSeries.data}
-          bookmarks={seriesBookmarks.data}
-        />
-      )}
+      <Search {...input} />
+      <CatalogueSection
+        section="Movies"
+        results={movies}
+        bookmarks={movies.data}
+      />
+      <CatalogueSection
+        section="TV Series"
+        results={series}
+        bookmarks={series.data}
+      />
     </div>
   )
 }
-
-export default Bookmarks
