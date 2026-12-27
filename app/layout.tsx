@@ -51,7 +51,7 @@ export const metadata = {
 
 const RootLayout: FC<{ children: ReactNode }> = ({ children }) => {
   return (
-    <ClerkProvider>
+    <ClerkProvider afterSignOutUrl="/">
       <html lang="en">
         <body
           className={`${outfit.className} overflow-x-hidden bg-entertainment-dark-blue p-0`}
