@@ -55,14 +55,14 @@ const isApiRoute = createRouteMatcher(['/api/(.*)'])
 // This example protects all routes including api/trpc routes
 // Please edit this to allow other routes to be public as needed.
 // See https://clerk.com/docs/references/nextjs/auth-middleware for more information about configuring your Middleware
-export default clerkMiddleware((auth, req) => {
+export default clerkMiddleware(async (auth, req) => {
   if (isApiRoute(req)) return NextResponse.next()
 
-  const { userId, redirectToSignIn, protect } = auth()
+  const { userId, redirectToSignIn } = await auth()
   const isPublic = isPublicRoute(req)
 
-  if (!userId && !isPublic) redirectToSignIn()
-  if (!isPublic) protect()
+  if (!userId && !isPublic) return redirectToSignIn()
+  if (!isPublic) await auth.protect()
 
   return NextResponse.next()
 

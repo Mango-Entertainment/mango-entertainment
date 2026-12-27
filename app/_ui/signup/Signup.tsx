@@ -23,16 +23,18 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp
 
 const FormFieldsSchema = z
   .object({
-    firstName: z.string({ required_error: 'First name is required' }),
-    lastName: z.string({ required_error: 'Last name is required' }),
-    email: z.string({ required_error: 'Email is required' }).email(),
+    firstName: z.string({ error: 'First name is required' }),
+    lastName: z.string({ error: 'Last name is required' }),
+    email: z
+      .string({ error: 'Email is required' })
+      .email({ error: 'Invalid email address' }),
     password1: z
-      .string({ required_error: 'Password is required' })
+      .string({ error: 'Password is required' })
       .min(8, { message: 'Must be at least 8 characters long' })
       .max(32, {
         message: 'Password must be between 8 and 32 characters long',
       }),
-    password2: z.string({ required_error: 'Repeated password is required' }),
+    password2: z.string({ error: 'Repeated password is required' }),
   })
   .refine((data) => data.password1 === data.password2, {
     message: 'Passwords do not match',
