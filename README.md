@@ -51,7 +51,7 @@ Mango Entertainment allows you to curate the ripest mix of entertainment. TV ser
 
 ## Built With
 
-[![TypeScript]][TypeScript-url] [TanStack Start](https://tanstack.com/start) [![Tailwindcss]][Tailwind-url]
+[![TypeScript]][TypeScript-url] [![TanStack Start]][TanStack-Start-url] [![Tailwindcss]][Tailwind-url]
 [![Postgres]][Postgres-url] [![Prisma]][Prisma-url] [![tRPC]][tRPC-url]
 [![Clerk]][Clerk-url] [![Vercel]][Vercel-url] [![Docker]][Docker-url] [![Github-Shield]][Github-url]
 
@@ -205,6 +205,8 @@ Alex Curtis-Slep
 
 [TypeScript]: https://img.shields.io/badge/typescript-%23007ACC.svg?style=for-the-badge&logo=typescript&logoColor=white
 [TypeScript-url]: https://www.typescriptlang.org/
+[TanStack Start]: https://img.shields.io/badge/TanStack_Start-111827?style=for-the-badge&logo=tanstack&logoColor=white
+[TanStack-Start-url]: https://tanstack.com/start
 [Tailwindcss]: https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white
 [Tailwind-url]: https://tailwindcss.com/
 [Postgres]: https://img.shields.io/badge/postgres-%23316192.svg?style=for-the-badge&logo=postgresql&logoColor=white
